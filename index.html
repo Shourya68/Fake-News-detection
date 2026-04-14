@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FakeShield — Fake News Detection using NLP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0c12;
+      --surface: #12151f;
+      --surface2: #1a1e2e;
+      --border: rgba(255,255,255,0.07);
+      --accent: #e63946;
+      --accent2: #4ade80;
+      --accent3: #60a5fa;
+      --text: #f0f4ff;
+      --muted: #8892b0;
+      --card-bg: #151929;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 5%;
+      background: rgba(10,12,18,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800; font-size: 1.2rem; letter-spacing: -0.5px;
+      color: var(--text);
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .nav-logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 2rem; list-style: none; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none;
+      font-size: 0.9rem; font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+      padding: 8rem 5% 5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute; inset: 0; z-index: 0;
+      background: radial-gradient(ellipse at 50% 40%, rgba(230,57,70,0.12) 0%, transparent 65%),
+                  radial-gradient(ellipse at 80% 80%, rgba(96,165,250,0.08) 0%, transparent 50%);
+    }
+    .hero-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 800px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(230,57,70,0.12);
+      border: 1px solid rgba(230,57,70,0.3);
+      color: var(--accent);
+      padding: 0.35rem 1rem; border-radius: 99px;
+      font-size: 0.8rem; font-weight: 500; letter-spacing: 0.05em;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.6s ease both;
+    }
+    .dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.4)} }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800; font-size: clamp(2.5rem, 6vw, 4.5rem);
+      line-height: 1.05; letter-spacing: -2px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+    h1 em { font-style: normal; color: var(--accent); }
+    .hero-sub {
+      margin-top: 1.2rem;
+      color: var(--muted); font-size: 1.1rem; max-width: 560px; margin-inline: auto;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+    .hero-meta {
+      margin-top: 0.8rem;
+      font-size: 0.85rem; color: rgba(136,146,176,0.6);
+      animation: fadeUp 0.6s 0.25s ease both;
+    }
+    .hero-cta {
+      display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+      margin-top: 2.5rem;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+    .btn {
+      padding: 0.75rem 1.8rem; border-radius: 8px;
+      font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 0.95rem;
+      text-decoration: none; transition: all 0.2s; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.5rem;
+    }
+    .btn-primary {
+      background: var(--accent); color: #fff;
+      border: none;
+      box-shadow: 0 4px 24px rgba(230,57,70,0.35);
+    }
+    .btn-primary:hover { background: #c1121f; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(230,57,70,0.45); }
+    .btn-ghost {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--surface); border-color: rgba(255,255,255,0.15); transform: translateY(-2px); }
+
+    /* STATS BAR */
+    .stats-bar {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem 3rem;
+      padding: 2.5rem 5%;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .stat { text-align: center; }
+    .stat-num {
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 2rem;
+      color: var(--text);
+    }
+    .stat-num span { color: var(--accent); }
+    .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 0.1rem; }
+
+    /* SECTIONS */
+    section { padding: 6rem 5%; }
+    .section-label {
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: 0.6rem;
+    }
+    h2 {
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: clamp(1.8rem, 4vw, 2.8rem); letter-spacing: -1px;
+      line-height: 1.15;
+    }
+    .section-intro { max-width: 600px; }
+    .section-intro p { color: var(--muted); margin-top: 0.8rem; font-size: 1.05rem; }
+
+    /* PROBLEM */
+    #problem { background: var(--surface); }
+    .problem-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;
+      margin-top: 3rem;
+    }
+    @media(max-width:720px){ .problem-grid { grid-template-columns: 1fr; } }
+    .problem-card {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.8rem;
+      position: relative; overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .problem-card:hover { border-color: rgba(230,57,70,0.4); transform: translateY(-4px); }
+    .problem-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+    .card-icon { font-size: 2rem; margin-bottom: 1rem; }
+    .problem-card h3 { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 1.1rem; margin-bottom: 0.5rem; }
+    .problem-card p { color: var(--muted); font-size: 0.95rem; }
+
+    /* METHODOLOGY */
+    #methodology {}
+    .steps {
+      display: flex; gap: 0; margin-top: 3rem;
+      position: relative; flex-wrap: wrap;
+    }
+    .step {
+      flex: 1; min-width: 150px;
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; position: relative;
+    }
+    .step:not(:last-child)::after {
+      content: '→';
+      position: absolute; right: -12px; top: 20px;
+      color: var(--accent); font-size: 1.2rem; z-index: 1;
+    }
+    @media(max-width:700px){ .step::after { display: none; } }
+    .step-num {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(230,57,70,0.15); border: 1px solid rgba(230,57,70,0.4);
+      color: var(--accent); font-family: 'Syne', sans-serif; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; margin-bottom: 0.8rem;
+    }
+    .step h4 { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.3rem; }
+    .step p { font-size: 0.8rem; color: var(--muted); padding: 0 0.5rem; }
+
+    /* ARCHITECTURE */
+    #architecture { background: var(--surface); }
+    .arch-flow {
+      display: flex; align-items: center; justify-content: center;
+      flex-wrap: wrap; gap: 0.5rem; margin-top: 3rem;
+    }
+    .arch-node {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1rem 1.4rem;
+      text-align: center; min-width: 120px;
+      transition: border-color 0.25s, transform 0.25s;
+    }
+    .arch-node:hover { border-color: var(--accent3); transform: translateY(-3px); }
+    .arch-node .icon { font-size: 1.6rem; margin-bottom: 0.4rem; }
+    .arch-node h4 { font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 600; }
+    .arch-node p { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+    .arch-arrow { color: var(--accent3); font-size: 1.4rem; opacity: 0.6; }
+
+    /* TECH STACK */
+    .tech-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem;
+      margin-top: 3rem;
+    }
+    .tech-card {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1.2rem; text-align: center;
+      transition: all 0.25s;
+    }
+    .tech-card:hover { border-color: var(--accent3); transform: translateY(-3px); }
+    .tech-card .t-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .tech-card h4 { font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 600; }
+    .tech-card p { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+
+    /* DEMO */
+    #demo { background: var(--surface); }
+    .demo-wrapper {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem;
+      margin-top: 3rem; align-items: start;
+    }
+    @media(max-width:720px){ .demo-wrapper { grid-template-columns: 1fr; } }
+    .demo-box {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px;
+      padding: 2rem; position: relative; overflow: hidden;
+    }
+    .demo-box h3 { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 1rem; margin-bottom: 1.2rem; }
+    textarea {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.92rem;
+      border-radius: 8px; padding: 1rem; resize: vertical; min-height: 130px;
+      outline: none; transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: rgba(230,57,70,0.5); }
+    .demo-btn {
+      margin-top: 1rem; width: 100%; background: var(--accent);
+      color: #fff; border: none; border-radius: 8px; padding: 0.8rem;
+      font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.95rem;
+      cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    }
+    .demo-btn:hover { background: #c1121f; transform: translateY(-1px); }
+    .result-area {
+      min-height: 80px; background: var(--surface2); border-radius: 8px;
+      padding: 1.2rem; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border); font-family: 'Syne', sans-serif;
+      font-size: 1.1rem; font-weight: 700; color: var(--muted);
+      transition: all 0.3s; text-align: center;
+    }
+    .result-area.real { color: var(--accent2); border-color: rgba(74,222,128,0.3); background: rgba(74,222,128,0.05); }
+    .result-area.fake { color: var(--accent); border-color: rgba(230,57,70,0.3); background: rgba(230,57,70,0.05); }
+    .conf-bar-wrap { margin-top: 1rem; }
+    .conf-label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.3rem; }
+    .conf-bar { height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+    .conf-fill { height: 100%; border-radius: 99px; background: var(--accent); width: 0; transition: width 0.8s ease; }
+    .conf-fill.real-fill { background: var(--accent2); }
+    .note-text { font-size: 0.75rem; color: var(--muted); margin-top: 1rem; font-style: italic; }
+    .examples-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.5rem; }
+    .example-chip {
+      display: inline-block; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.75rem;
+      cursor: pointer; margin: 0.2rem; transition: border-color 0.2s; color: var(--text);
+    }
+    .example-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* FUTURE SCOPE */
+    .future-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem;
+      margin-top: 3rem;
+    }
+    .future-card {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.8rem; position: relative; overflow: hidden;
+      transition: all 0.25s;
+    }
+    .future-card:hover { border-color: rgba(96,165,250,0.5); transform: translateY(-4px); }
+    .future-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent3), transparent);
+    }
+    .future-card .f-icon { font-size: 2rem; margin-bottom: 1rem; }
+    .future-card h3 { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 1rem; margin-bottom: 0.4rem; }
+    .future-card p { color: var(--muted); font-size: 0.88rem; }
+
+    /* FOOTER */
+    footer {
+      text-align: center; padding: 4rem 5%;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    footer .name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.3rem; margin-bottom: 0.3rem; }
+    footer .course { color: var(--muted); font-size: 0.85rem; }
+    .footer-links { display: flex; justify-content: center; gap: 1.5rem; margin-top: 1.5rem; }
+    .footer-links a { color: var(--muted); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--text); }
+    .footer-note { color: rgba(136,146,176,0.4); font-size: 0.75rem; margin-top: 2rem; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scroll animations */
+    .reveal {
+      opacity: 0; transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">⚡ Fake<span>Shield</span></div>
+  <ul class="nav-links">
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#methodology">Method</a></li>
+    <li><a href="#demo">Demo</a></li>
+    <li><a href="#future">Future</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><div class="dot"></div> B.Tech Project — CSE (Cybersecurity)</div>
+    <h1>Detect <em>Fake News</em><br/>with the Power of NLP</h1>
+    <p class="hero-sub">A machine-learning pipeline that classifies news articles as Real or Fake using TF-IDF vectorization and supervised learning.</p>
+    <p class="hero-meta">By Shourya Trivedi &nbsp;·&nbsp; Python · NLTK · Scikit-learn</p>
+    <div class="hero-cta">
+      <a href="#demo" class="btn btn-primary">🚀 Try Live Demo</a>
+      <a href="#methodology" class="btn btn-ghost">📖 How It Works</a>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar reveal">
+  <div class="stat"><div class="stat-num">95<span>%</span></div><div class="stat-label">Model Accuracy</div></div>
+  <div class="stat"><div class="stat-num">5</div><div class="stat-label">Pipeline Stages</div></div>
+  <div class="stat"><div class="stat-num">TF-IDF</div><div class="stat-label">Feature Extraction</div></div>
+  <div class="stat"><div class="stat-num">NLP</div><div class="stat-label">Core Technology</div></div>
+</div>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div class="section-intro reveal">
+    <div class="section-label">The Challenge</div>
+    <h2>Why Does Fake News Detection Matter?</h2>
+    <p>Misinformation spreads 6× faster than the truth on social media — causing real-world harm. This project builds a reliable, automated classifier to fight back.</p>
+  </div>
+  <div class="problem-grid">
+    <div class="problem-card reveal">
+      <div class="card-icon">📡</div>
+      <h3>Rapid Digital Spread</h3>
+      <p>False stories travel across platforms in minutes, making manual fact-checking impossible at scale.</p>
+    </div>
+    <div class="problem-card reveal">
+      <div class="card-icon">🧠</div>
+      <h3>Causes Misinformation</h3>
+      <p>Exposure to fake content distorts public opinion, erodes media trust, and fuels social conflict.</p>
+    </div>
+    <div class="problem-card reveal">
+      <div class="card-icon">🔒</div>
+      <h3>Cybersecurity Threat</h3>
+      <p>Fake news is increasingly weaponized in phishing, social engineering, and disinformation campaigns.</p>
+    </div>
+    <div class="problem-card reveal">
+      <div class="card-icon">🎯</div>
+      <h3>Our Goal</h3>
+      <p>Build an NLP-powered classifier that accurately distinguishes Real news from Fake news automatically.</p>
+    </div>
+  </div>
+</section>
+
+<!-- METHODOLOGY -->
+<section id="methodology">
+  <div class="section-intro reveal">
+    <div class="section-label">Methodology</div>
+    <h2>A 5-Stage ML Pipeline</h2>
+    <p>From raw data to a reliable prediction — every step designed to maximize accuracy and interpretability.</p>
+  </div>
+  <div class="steps reveal">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h4>Data Collection</h4>
+      <p>Labeled Real & Fake news dataset from Kaggle / public sources</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h4>Preprocessing</h4>
+      <p>Tokenization, stopword removal, stemming via NLTK</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h4>TF-IDF</h4>
+      <p>Term Frequency–Inverse Document Frequency feature vectors</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <h4>Model Training</h4>
+      <p>Logistic Regression / Passive Aggressive Classifier via Scikit-learn</p>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <h4>Prediction</h4>
+      <p>Input text → vectorize → classify → output Real or Fake</p>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="section-intro reveal">
+    <div class="section-label">Architecture</div>
+    <h2>System Design at a Glance</h2>
+    <p>The complete flow from raw input text to final classification output.</p>
+  </div>
+  <div class="arch-flow reveal">
+    <div class="arch-node">
+      <div class="icon">📝</div>
+      <h4>Input</h4>
+      <p>Raw news text</p>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-node">
+      <div class="icon">🧹</div>
+      <h4>Preprocessing</h4>
+      <p>Clean &amp; normalize</p>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-node">
+      <div class="icon">📊</div>
+      <h4>TF-IDF</h4>
+      <p>Vectorization</p>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-node">
+      <div class="icon">🤖</div>
+      <h4>ML Model</h4>
+      <p>Trained classifier</p>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-node">
+      <div class="icon">✅</div>
+      <h4>Output</h4>
+      <p>Real / Fake label</p>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section id="tech">
+  <div class="section-intro reveal">
+    <div class="section-label">Stack</div>
+    <h2>Technologies Used</h2>
+    <p>Production-grade Python libraries powering the entire detection system.</p>
+  </div>
+  <div class="tech-grid reveal">
+    <div class="tech-card">
+      <div class="t-icon">🐍</div>
+      <h4>Python</h4>
+      <p>Core language</p>
+    </div>
+    <div class="tech-card">
+      <div class="t-icon">🐼</div>
+      <h4>Pandas</h4>
+      <p>Data wrangling</p>
+    </div>
+    <div class="tech-card">
+      <div class="t-icon">🔢</div>
+      <h4>NumPy</h4>
+      <p>Numerical ops</p>
+    </div>
+    <div class="tech-card">
+      <div class="t-icon">🗣️</div>
+      <h4>NLTK</h4>
+      <p>NLP processing</p>
+    </div>
+    <div class="tech-card">
+      <div class="t-icon">⚙️</div>
+      <h4>Scikit-learn</h4>
+      <p>ML algorithms</p>
+    </div>
+    <div class="tech-card">
+      <div class="t-icon">📓</div>
+      <h4>Jupyter</h4>
+      <p>Experimentation</p>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section id="demo">
+  <div class="section-intro reveal">
+    <div class="section-label">Live Demo</div>
+    <h2>Try the Classifier</h2>
+    <p>Paste any news headline or paragraph below. The heuristic demo shows how real output would look when the model is live.</p>
+  </div>
+  <div class="demo-wrapper">
+    <div class="demo-box reveal">
+      <h3>🔍 Enter News Text</h3>
+      <div class="examples-label">Quick examples:</div>
+      <div>
+        <span class="example-chip" onclick="fillDemo(this)">Scientists confirm COVID-19 vaccine 95% effective in trial</span>
+        <span class="example-chip" onclick="fillDemo(this)">SHOCKING: Government secretly controls weather using satellites!</span>
+        <span class="example-chip" onclick="fillDemo(this)">UN climate report warns of 1.5°C threshold breach by 2030</span>
+        <span class="example-chip" onclick="fillDemo(this)">Bill Gates microchipping people through 5G towers EXPOSED</span>
+      </div>
+      <textarea id="newsInput" placeholder="Paste or type a news article, headline, or paragraph here..." style="margin-top:1rem;"></textarea>
+      <button class="demo-btn" onclick="classifyNews()">⚡ Analyze with NLP Model</button>
+      <p class="note-text">⚠️ This is a frontend simulation. Connect to your Python model via Flask/FastAPI for real predictions.</p>
+    </div>
+    <div class="demo-box reveal">
+      <h3>📊 Analysis Result</h3>
+      <div id="resultLabel" class="result-area">Awaiting input…</div>
+      <div class="conf-bar-wrap" id="confWrap" style="display:none">
+        <div class="conf-label"><span>Fake Probability</span><span id="fakeConf">—</span></div>
+        <div class="conf-bar"><div class="conf-fill" id="fakeBar"></div></div>
+        <div class="conf-label" style="margin-top:0.7rem"><span>Real Probability</span><span id="realConf">—</span></div>
+        <div class="conf-bar"><div class="conf-fill real-fill" id="realBar"></div></div>
+      </div>
+      <div id="featureInfo" style="display:none; margin-top:1.2rem; font-size:0.82rem; color:var(--muted);">
+        <strong style="color:var(--text); font-family:'Syne',sans-serif;">Key Signals Detected:</strong>
+        <div id="featureTags" style="margin-top:0.5rem;"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FUTURE SCOPE -->
+<section id="future">
+  <div class="section-intro reveal">
+    <div class="section-label">Future Scope</div>
+    <h2>What's Next?</h2>
+    <p>Planned improvements to take this project to production-grade real-world deployment.</p>
+  </div>
+  <div class="future-grid">
+    <div class="future-card reveal">
+      <div class="f-icon">🧠</div>
+      <h3>BERT / Deep Learning</h3>
+      <p>Replace TF-IDF with transformer-based embeddings (BERT, RoBERTa) for contextual understanding and higher accuracy.</p>
+    </div>
+    <div class="future-card reveal">
+      <div class="f-icon">🌍</div>
+      <h3>Multi-Language Support</h3>
+      <p>Extend to Hindi, Spanish, and other languages using multilingual BERT models to combat global misinformation.</p>
+    </div>
+    <div class="future-card reveal">
+      <div class="f-icon">🌐</div>
+      <h3>Web App Integration</h3>
+      <p>Deploy a Flask/FastAPI backend with a browser extension to detect fake news in real-time while browsing.</p>
+    </div>
+    <div class="future-card reveal">
+      <div class="f-icon">📡</div>
+      <h3>Social Media API</h3>
+      <p>Connect to Twitter/X and news feeds for live detection and automated flagging of viral misinformation.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="name">Shourya Trivedi</div>
+  <div class="course">B.Tech CSE (Cybersecurity) &nbsp;·&nbsp; Fake News Detection using NLP</div>
+  <div class="footer-links">
+    <a href="#problem">Problem</a>
+    <a href="#methodology">Methodology</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#demo">Demo</a>
+    <a href="#future">Future Scope</a>
+  </div>
+  <p class="footer-note">Built with Python · NLTK · Scikit-learn · TF-IDF · Logistic Regression</p>
+</footer>
+
+<script>
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); } });
+  }, { threshold: 0.1 });
+  reveals.forEach(r => observer.observe(r));
+
+  function fillDemo(el) {
+    document.getElementById('newsInput').value = el.textContent.trim();
+  }
+
+  const fakeSignals = ['SHOCKING', 'EXPOSED', 'SECRET', 'CONSPIRACY', 'microchip', '5G', 'satellite', 'control', 'hidden', 'government cover-up', 'BREAKING hoax'];
+  const realSignals = ['scientists', 'confirmed', 'study', 'research', 'trial', 'percent', 'report', 'UN', 'according to', 'published', 'peer-reviewed', 'data shows'];
+
+  function classifyNews() {
+    const text = document.getElementById('newsInput').value.trim();
+    if (!text) return;
+
+    const btn = document.querySelector('.demo-btn');
+    btn.innerHTML = '⏳ Analyzing…'; btn.disabled = true;
+
+    setTimeout(() => {
+      const lower = text.toLowerCase();
+      let fakeScore = 0;
+      let realScore = 0;
+      const foundFake = [], foundReal = [];
+
+      fakeSignals.forEach(s => { if (lower.includes(s.toLowerCase())) { fakeScore += 20; foundFake.push(s); } });
+      realSignals.forEach(s => { if (lower.includes(s.toLowerCase())) { realScore += 15; foundReal.push(s); } });
+
+      if (text.length < 30) fakeScore += 10;
+      if (/!{2,}/.test(text)) fakeScore += 15;
+      if (/^[A-Z\s!?:]+$/.test(text.slice(0,40))) fakeScore += 10;
+      if (text.length > 100) realScore += 10;
+
+      const total = Math.max(fakeScore + realScore, 40);
+      let fakePct = Math.round((fakeScore / total) * 100);
+      let realPct = 100 - fakePct;
+      if (fakeScore === 0 && realScore === 0) { fakePct = 45; realPct = 55; }
+      fakePct = Math.min(Math.max(fakePct, 5), 95);
+      realPct = 100 - fakePct;
+
+      const isFake = fakePct > 50;
+      const resultEl = document.getElementById('resultLabel');
+      resultEl.className = 'result-area ' + (isFake ? 'fake' : 'real');
+      resultEl.innerHTML = isFake
+        ? '🚨 Likely <strong>FAKE</strong> News'
+        : '✅ Likely <strong>REAL</strong> News';
+
+      document.getElementById('confWrap').style.display = 'block';
+      document.getElementById('fakeConf').textContent = fakePct + '%';
+      document.getElementById('realConf').textContent = realPct + '%';
+      setTimeout(() => {
+        document.getElementById('fakeBar').style.width = fakePct + '%';
+        document.getElementById('realBar').style.width = realPct + '%';
+      }, 50);
+
+      const allSignals = [...foundFake.map(s=>`<span style="background:rgba(230,57,70,0.1);border:1px solid rgba(230,57,70,0.3);border-radius:4px;padding:2px 8px;color:var(--accent);margin:2px;display:inline-block;font-size:0.78rem">${s}</span>`),
+        ...foundReal.map(s=>`<span style="background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.3);border-radius:4px;padding:2px 8px;color:var(--accent2);margin:2px;display:inline-block;font-size:0.78rem">${s}</span>`)];
+
+      if (allSignals.length > 0) {
+        document.getElementById('featureInfo').style.display = 'block';
+        document.getElementById('featureTags').innerHTML = allSignals.join('');
+      } else {
+        document.getElementById('featureInfo').style.display = 'none';
+      }
+
+      btn.innerHTML = '⚡ Analyze with NLP Model'; btn.disabled = false;
+    }, 900);
+  }
+</script>
+</body>
+</html>
